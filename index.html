@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Jogos do Grok Project. Jogue Neon Hyperdrive e Noctis Apex direto no navegador.">
+  <meta name="theme-color" content="#07091a">
+  <title>Grok Project · Jogos</title>
+  <link rel="icon" href="data:,">
+  <style>
+    :root{color-scheme:dark;--bg:#07091a;--text:#edf2ff;--muted:#aab4d6;--accent:#7df9ff;--accent2:#ff6ad5}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 20%,#2a1d5c 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.65 system-ui,sans-serif;min-height:100vh}a{color:inherit}
+    header,main,footer{width:min(1100px,calc(100% - 48px));margin:auto}header{display:flex;justify-content:space-between;align-items:center;padding:32px 0;border-bottom:1px solid #ffffff1a;gap:16px}.brand{font-weight:800;letter-spacing:.08em;text-decoration:none;font-size:14px}.repo{color:var(--muted);font-size:14px}
+    main{padding:64px 0}h1{font-size:clamp(36px,6vw,64px);line-height:1.08;letter-spacing:-.04em;margin:12px 0 24px;max-width:750px}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700}.intro{color:var(--muted);max-width:640px;margin:0 0 42px}
+    .game{border:1px solid #ffffff24;border-radius:20px;overflow:hidden;background:#0f1430;display:grid;grid-template-columns:1fr 1.1fr}.game+.game{margin-top:40px}.art{min-height:320px;position:relative;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse,#3b2a8655,transparent 68%),#060817}.art:before{content:"";position:absolute;inset:0;background-image:radial-gradient(#fff 1px,transparent 1px),radial-gradient(#85dcff 1px,transparent 1px);background-size:77px 93px,131px 139px;background-position:12px 30px,35px 14px;opacity:.5}.art svg{width:90%;position:relative;filter:drop-shadow(0 0 22px #59dbf83d)}
+    .details{padding:38px}h2{font-size:32px;line-height:1.15;margin:12px 0 18px}.description{color:var(--muted)}.tags{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}.tags span{border:1px solid #ffffff24;padding:4px 10px;border-radius:6px;font-size:12px;color:#d4defb}.play{display:inline-block;background:var(--accent);color:#06202a;font-weight:800;padding:13px 24px;border-radius:9px;text-decoration:none}.play:hover{background:#c3fdff}.play:focus-visible,a:focus-visible{outline:3px solid white;outline-offset:5px}.manual{display:inline-block;margin:16px;color:var(--muted);font-size:14px}.note{color:var(--muted);font-size:12px;margin:18px 0 0}.controls{margin-top:18px;color:var(--muted);font-size:14px}kbd{font:inherit;color:var(--text)}
+    .apex .eyebrow{color:var(--accent2)}footer{border-top:1px solid #ffffff1a;padding:24px 0;color:var(--muted);font-size:13px}@media(max-width:720px){.game{grid-template-columns:1fr}.art{min-height:200px}.details{padding:26px}main{padding:42px 0}header{align-items:flex-start}.manual{margin-left:0;display:block}}
+  </style>
+</head>
+<body>
+  <header><a class="brand" href="./">GROK PROJECT</a><a class="repo" href="https://github.com/antoniocrgonzaga-lang/Grok-Project">Ver repositório ↗</a></header>
+  <main>
+    <div class="eyebrow">Coleção de jogos</div>
+    <h1>Escolha seu jogo.<br>Direto no navegador.</h1>
+    <p class="intro">Jogos feitos com o Grok. Clique em <strong>Jogar online</strong> e divirta-se.</p>
+
+    <article class="game" aria-labelledby="nh-title">
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 520 360" fill="none"><path d="M40 330C140 250 200 300 260 220S400 120 490 40" stroke="#ff6ad5" stroke-width="10" stroke-linecap="round" opacity=".55"/><path d="M40 330C140 250 200 300 260 220S400 120 490 40" stroke="#7df9ff" stroke-width="3" stroke-linecap="round"/><path d="M250 150L300 250L262 232L250 262L238 232L200 250Z" fill="#182f4d" stroke="#85c6e0" stroke-width="2"/><path d="M250 150L262 232L250 250L238 232Z" fill="#91d7ed"/><path d="M236 262L232 300M264 262L268 300" stroke="#ff6ad5" stroke-width="4" stroke-linecap="round" opacity=".8"/></svg>
+      </div>
+      <div class="details">
+        <div class="eyebrow">Corrida antigravidade · 3D</div>
+        <h2 id="nh-title">Neon Hyperdrive</h2>
+        <p class="description">Corra em pistas neon futuristas com naves antigravidade, dispute com pilotos controlados pelo computador e escolha o idioma no menu.</p>
+        <div class="tags"><span>Corrida</span><span>Várias naves</span><span>English · Português · Deutsch</span><span>Three.js</span></div>
+        <a class="play" href="./neon-hyperdrive/">Jogar online →</a>
+        <a class="manual" href="https://github.com/antoniocrgonzaga-lang/Grok-Project/tree/main/neon-hyperdrive#readme">Manual e código</a>
+      </div>
+    </article>
+
+    <article class="game apex" aria-labelledby="apex-title">
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 520 360" fill="none"><circle cx="400" cy="90" r="46" fill="#3a1d5c" stroke="#ff6ad5" stroke-opacity=".6"/><ellipse cx="400" cy="90" rx="78" ry="16" stroke="#ff6ad5" stroke-opacity=".45" transform="rotate(-18 400 90)"/><circle cx="110" cy="280" r="34" fill="#1d2a5c" stroke="#7df9ff" stroke-opacity=".5"/><path d="M260 60L300 190L420 270L305 246L276 216L260 256L244 216L215 246L100 270L220 190Z" fill="#182f4d" stroke="#85c6e0" stroke-width="2"/><path d="M260 60L276 200L260 224L244 200Z" fill="#91d7ed"/><path d="M260 112L268 184L260 198L252 184Z" fill="#102247" stroke="#ff6ad5"/><path d="M226 184L130 252L216 228L246 202M294 184L390 252L304 228L274 202" stroke="#7df9ff" stroke-width="3"/><path d="M244 234L242 306M276 234L278 306" stroke="#ff6ad5" stroke-width="4" stroke-linecap="round" opacity=".7"/></svg>
+      </div>
+      <div class="details">
+        <div class="eyebrow">Arcade espacial · 3D</div>
+        <h2 id="apex-title">Noctis Apex</h2>
+        <p class="description">Comece no hangar de um planeta, escolha missões de combate ou saia para minerar, ganhe créditos e compre e melhore suas naves.</p>
+        <div class="tags"><span>Hangar e missões</span><span>Mineração</span><span>Loja de naves e peças</span><span>Mouse · teclado · controle</span><span>Three.js</span></div>
+        <a class="play" href="./noctis-apex/dist/">Jogar online →</a>
+        <a class="manual" href="https://github.com/antoniocrgonzaga-lang/Grok-Project/tree/main/noctis-apex#readme">Manual e código</a>
+        <p class="note">Recomendado: computador com mouse, teclado ou controle e navegador com WebGL. O primeiro acesso carrega os modelos 3D das naves.</p>
+      </div>
+    </article>
+  </main>
+  <footer>Grok Project · Código e documentação organizados por jogo.</footer>
+</body>
+</html>

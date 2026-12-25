@@ -1,0 +1,1567 @@
+/* =====================================================================
+   Estilos da interface (HTML por cima do canvas 3D).
+   As cores ficam em variáveis (--nome) para mudar o tema num lugar só.
+   ===================================================================== */
+
+:root {
+  --bg-panel: rgba(10, 16, 28, 0.82);
+  --border: rgba(90, 200, 255, 0.28);
+  --accent: #5ac8ff;
+  --accent-strong: #8fe0ff;
+  --text: #dce8f5;
+  --text-dim: #8a9bb0;
+  --success: #5dffa0;
+  --danger: #ff4d5e;
+  --warning: #ffcc44;
+  --ace: #ff50e0;
+  --shield: #4fb8ff;
+  --hull: #ffa040;
+  --energy: #b48cff;
+  --font: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #000;
+  color: var(--text);
+  font-family: var(--font);
+  user-select: none; /* evita selecionar texto ao clicar rápido no jogo */
+}
+
+#game-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* A camada de UI cobre a tela mas deixa os cliques passarem para o
+   canvas; só painéis, botões e overlays "capturam" o mouse. */
+#ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.panel,
+.overlay,
+button,
+input,
+label {
+  pointer-events: auto;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #05070d;
+  color: var(--accent);
+  font-size: 1.1rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+#loading[hidden] {
+  display: none;
+}
+
+/* ---------- Componentes comuns ---------- */
+
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px;
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0 0 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+h2 {
+  font-size: 1.2rem;
+  color: var(--accent-strong);
+}
+
+h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  margin-top: 18px;
+}
+
+.game-title {
+  font-size: 1.15rem;
+  letter-spacing: 0.25em;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(90, 200, 255, 0.6);
+}
+
+.hint {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin: 6px 0 12px;
+}
+
+.btn {
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 10px 18px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: rgba(40, 60, 90, 0.6);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.btn:hover {
+  background: rgba(60, 90, 130, 0.8);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #2f9ee0, #1a6fb0);
+  border-color: var(--accent);
+}
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, #45b2f0, #2580c4);
+}
+
+.btn-danger {
+  background: rgba(150, 30, 45, 0.6);
+  border-color: rgba(255, 77, 94, 0.5);
+}
+
+.btn-danger:hover {
+  background: rgba(190, 40, 60, 0.8);
+}
+
+.btn-large {
+  padding: 14px 28px;
+  font-size: 1.05rem;
+  width: 100%;
+  margin-top: 14px;
+}
+
+.badge {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(90, 200, 255, 0.15);
+  color: var(--accent-strong);
+  border: 1px solid rgba(90, 200, 255, 0.25);
+}
+
+.badge-done {
+  background: rgba(93, 255, 160, 0.15);
+  color: var(--success);
+  border-color: rgba(93, 255, 160, 0.35);
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* Barras de atributo (shipStats.js) */
+.stat-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 58px;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  margin: 5px 0;
+}
+
+.stat-label {
+  color: var(--text-dim);
+}
+
+.stat-bar {
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.stat-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent-strong));
+}
+
+.stat-value {
+  text-align: right;
+  color: var(--text);
+}
+
+.stat-weapon {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 8px;
+}
+
+.stat-weapon strong {
+  color: var(--text);
+}
+
+/* ---------- Jogo novo ---------- */
+
+.new-game {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  bottom: 16px;
+  width: min(560px, calc(100vw - 32px));
+  display: flex;
+}
+
+.new-game-panel {
+  overflow-y: auto;
+  width: 100%;
+}
+
+.ship-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ship-card {
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: rgba(20, 32, 50, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.ship-card:hover {
+  background: rgba(30, 48, 75, 0.8);
+}
+
+.ship-card.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px rgba(90, 200, 255, 0.25);
+}
+
+.ship-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.ship-card-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.ship-card-class {
+  color: var(--accent);
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.ship-card-desc {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin: 6px 0 8px;
+}
+
+/* ---------- Hangar ---------- */
+
+.hangar-sidebar {
+  position: absolute;
+  left: 16px;
+  top: 16px;
+  width: 260px;
+}
+
+.hangar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.nav-btn {
+  font: inherit;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.nav-btn:hover {
+  background: rgba(90, 200, 255, 0.08);
+}
+
+.nav-btn.active {
+  background: rgba(90, 200, 255, 0.15);
+  border-color: var(--border);
+  color: var(--accent-strong);
+}
+
+.nav-icon {
+  width: 20px;
+  text-align: center;
+}
+
+.nav-label {
+  flex: 1;
+}
+
+.nav-soon {
+  white-space: nowrap;
+  font-size: 0.65rem;
+  color: var(--text-dim);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 1px 6px;
+}
+
+.hangar-content {
+  position: absolute;
+  left: 292px;
+  top: 16px;
+  width: 440px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+}
+
+.hangar-status {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 310px;
+}
+
+.credits {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+
+.credits-label {
+  color: var(--text-dim);
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+}
+
+.credits-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--warning);
+  text-shadow: 0 0 10px rgba(255, 204, 68, 0.35);
+}
+
+.active-ship-label {
+  color: var(--text-dim);
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+}
+
+.active-ship-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.active-ship-name span {
+  font-size: 0.8rem;
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.active-ship-class {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+
+.coming-soon {
+  padding: 30px 10px;
+  text-align: center;
+  color: var(--text-dim);
+  border: 1px dashed rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+}
+
+.mission-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mission-card {
+  background: rgba(20, 32, 50, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.mission-card:hover {
+  background: rgba(30, 48, 75, 0.8);
+}
+
+.mission-card.expanded {
+  border-color: var(--accent);
+}
+
+.mission-card.locked {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.mission-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.mission-name {
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+
+.mission-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.difficulty {
+  color: var(--warning);
+  font-size: 0.85rem;
+  letter-spacing: 1px;
+}
+
+.reward {
+  margin-left: auto;
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.mission-briefing {
+  font-size: 0.9rem;
+  line-height: 1.45;
+  margin: 10px 0 4px;
+}
+
+.mission-locked {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  margin-top: 6px;
+}
+
+.setting {
+  display: block;
+  margin: 8px 0;
+  font-size: 0.9rem;
+}
+
+.setting input[type='range'] {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.bindings {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  margin-top: 10px;
+}
+
+.bindings th,
+.bindings td {
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.bindings th {
+  color: var(--text-dim);
+  font-weight: 600;
+}
+
+/* ---------- Loja de peças e concessionária ---------- */
+
+.slot-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.slot-filter {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 6px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(20, 32, 50, 0.7);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.slot-filter.active {
+  background: rgba(90, 200, 255, 0.2);
+  color: var(--accent-strong);
+  border-color: var(--accent);
+}
+
+.part-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.part-card {
+  background: rgba(20, 32, 50, 0.7);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.part-card.equipped {
+  border-color: rgba(93, 255, 160, 0.45);
+}
+
+.part-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.part-name {
+  font-weight: 700;
+}
+
+.part-desc {
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin: 6px 0 8px;
+}
+
+.compare {
+  font-size: 0.8rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 6px;
+  margin-bottom: 8px;
+}
+
+.compare-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+  color: var(--text-dim);
+}
+
+.compare-row.better strong {
+  color: var(--success);
+}
+
+.compare-row.worse strong {
+  color: var(--danger);
+}
+
+.part-action {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.btn-small {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.price-missing {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+/* ---------- Mineração (hangar) e upgrades ---------- */
+
+.ore-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ore-chip {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.ore-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+  box-shadow: 0 0 6px currentColor;
+}
+
+.level-pips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.level-pips span:last-child {
+  margin-left: 8px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+}
+
+.level-pip {
+  width: 26px;
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.level-pip.on {
+  background: var(--warning);
+  box-shadow: 0 0 8px rgba(255, 204, 68, 0.6);
+}
+
+.mining-lost {
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+
+/* ---------- HUD da mineração ---------- */
+
+.mining-panel {
+  position: absolute;
+  left: 24px;
+  bottom: 190px;
+  width: 300px;
+}
+
+.mining-row {
+  display: grid;
+  grid-template-columns: 54px 1fr 92px;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.mining-row label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.cargo-track,
+.heat-track {
+  display: flex;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.cargo-track span {
+  height: 100%;
+}
+
+.heat-track span {
+  display: block;
+  height: 100%;
+  background: #7dff7a;
+  transition: width 0.08s linear;
+}
+
+.heat-track span.hot {
+  background: var(--warning);
+}
+
+.heat-track span.locked {
+  background: var(--danger);
+  animation: blink 0.4s steps(2) infinite;
+}
+
+.cargo-count,
+.heat-state {
+  font-size: 0.75rem;
+  text-align: right;
+}
+
+.cargo-count.full {
+  color: var(--success);
+  font-weight: 700;
+}
+
+.mining-help {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+}
+
+.node-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding-top: 18px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--ore);
+  text-shadow: 0 0 4px #000;
+}
+
+.node-marker::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border: 2px solid var(--ore);
+  transform: rotate(45deg);
+  opacity: 0.6;
+}
+
+.node-marker.in-range::before {
+  opacity: 1;
+  box-shadow: 0 0 8px var(--ore);
+}
+
+/* Anel de extração: um círculo que se preenche (conic-gradient) com o
+   progresso da unidade atual. */
+.extraction-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: conic-gradient(#7dff7a var(--progress, 0deg), rgba(255, 255, 255, 0.12) 0);
+  -webkit-mask: radial-gradient(circle, transparent 20px, #000 21px);
+  mask: radial-gradient(circle, transparent 20px, #000 21px);
+}
+
+/* ---------- Pausa ---------- */
+
+.pause-panel {
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+
+/* ---------- Resultado ---------- */
+
+.results {
+  justify-content: flex-start;
+  padding-left: 6vw;
+  background: transparent;
+  pointer-events: none;
+}
+
+.results-panel {
+  width: 460px;
+}
+
+.results-mission {
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 0.8rem;
+}
+
+.results-title {
+  font-size: 2rem;
+  letter-spacing: 0.08em;
+  margin: 4px 0 16px;
+}
+
+.results-title.success {
+  color: var(--success);
+  text-shadow: 0 0 18px rgba(93, 255, 160, 0.4);
+}
+
+.results-title.danger {
+  color: var(--danger);
+  text-shadow: 0 0 18px rgba(255, 77, 94, 0.4);
+}
+
+.results-title.neutral {
+  color: var(--text-dim);
+}
+
+.results-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.results-stats div {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 6px;
+  padding: 8px;
+  text-align: center;
+}
+
+.results-stats span {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.results-stats strong {
+  font-size: 1.15rem;
+}
+
+.payout {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.payout td {
+  padding: 7px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.payout small {
+  display: block;
+  color: var(--text-dim);
+  font-size: 0.75rem;
+}
+
+.payout .amount {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--warning);
+}
+
+.payout tfoot td {
+  font-weight: 700;
+  font-size: 1.15rem;
+  border-bottom: none;
+  padding-top: 12px;
+}
+
+.results-balance {
+  text-align: right;
+  margin-top: 6px;
+  color: var(--text-dim);
+}
+
+.results-balance strong {
+  color: var(--warning);
+}
+
+.results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.results-replay {
+  margin: 10px 0 0;
+}
+
+/* ---------- HUD ---------- */
+
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font);
+  text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+}
+
+/* Elementos posicionados por transform (translate) a partir do canto
+   superior esquerdo; o JavaScript move cada um a cada quadro. */
+.hud-crosshair,
+.hud-mouse,
+.hud-marker,
+.hud-lead,
+.hud-target {
+  position: absolute;
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+
+.hud-crosshair {
+  width: 34px;
+  height: 34px;
+  border: 2px solid rgba(143, 224, 255, 0.85);
+  border-radius: 50%;
+}
+
+/* Assistência de mira ativa: anel laranja. */
+.hud-crosshair.assist {
+  border-color: rgba(255, 170, 60, 0.95);
+  box-shadow: 0 0 8px rgba(255, 150, 40, 0.6);
+}
+
+.hud-crosshair::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  background: var(--accent-strong);
+  border-radius: 50%;
+}
+
+.hud-mouse {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+}
+
+.hud-marker {
+  width: 12px;
+  height: 12px;
+}
+
+/* losango: quadrado girado. O giro fica no ::before para não brigar
+   com o transform que posiciona o marcador. */
+.hud-marker.onscreen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--danger);
+  transform: rotate(45deg);
+}
+
+.hud-marker.offscreen::before {
+  /* seta (triângulo) apontando para a direita; o JS gira o elemento */
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-left: 14px solid var(--danger);
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+}
+
+.hud-marker.ace.onscreen::before {
+  border-color: var(--ace);
+}
+
+.hud-marker.ace.offscreen::before {
+  border-left-color: var(--ace);
+}
+
+/* Estrutura defendida (amiga): verde. */
+.hud-marker.friendly.onscreen::before {
+  border-color: var(--success);
+  border-radius: 2px;
+}
+
+.hud-marker.friendly.offscreen::before {
+  border-left-color: var(--success);
+}
+
+.hud-marker.target.onscreen::before {
+  display: none; /* o alvo já tem os colchetes */
+}
+
+.hud-marker.target.offscreen::before {
+  border-left-color: var(--warning);
+  border-left-width: 20px;
+  border-top-width: 10px;
+  border-bottom-width: 10px;
+}
+
+.hud-target {
+  /* colchetes nos 4 cantos com gradientes (sem imagens) */
+  background:
+    linear-gradient(var(--warning), var(--warning)) top left / 12px 2px no-repeat,
+    linear-gradient(var(--warning), var(--warning)) top left / 2px 12px no-repeat,
+    linear-gradient(var(--warning), var(--warning)) top right / 12px 2px no-repeat,
+    linear-gradient(var(--warning), var(--warning)) top right / 2px 12px no-repeat,
+    linear-gradient(var(--warning), var(--warning)) bottom left / 12px 2px no-repeat,
+    linear-gradient(var(--warning), var(--warning)) bottom left / 2px 12px no-repeat,
+    linear-gradient(var(--warning), var(--warning)) bottom right / 12px 2px no-repeat,
+    linear-gradient(var(--warning), var(--warning)) bottom right / 2px 12px no-repeat;
+}
+
+.hud-target.ace {
+  filter: hue-rotate(260deg) saturate(1.5);
+}
+
+.hud-target-info {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 0;
+  width: 150px;
+  font-size: 0.75rem;
+}
+
+.hud-target-name {
+  color: var(--warning);
+  font-weight: 700;
+}
+
+.hud-target-distance {
+  color: var(--text);
+}
+
+.hud-mini-bar {
+  height: 3px;
+  margin-top: 3px;
+  background: rgba(255, 255, 255, 0.15);
+  width: 90px;
+}
+
+.hud-mini-bar span {
+  display: block;
+  height: 100%;
+}
+
+.hud-mini-bar.shield span {
+  background: var(--shield);
+}
+
+.hud-mini-bar.hull span {
+  background: var(--hull);
+}
+
+.hud-lead {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--warning);
+  border-radius: 50%;
+  opacity: 0.9;
+}
+
+.hud-objective {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.hud-objective-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-strong);
+  text-transform: uppercase;
+}
+
+/* Vida da estrutura defendida: casco + escudo numa barra só. */
+.hud-structure {
+  margin: 6px auto 0;
+  width: 280px;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  color: var(--success);
+  text-transform: uppercase;
+}
+
+.hud-structure .track {
+  display: flex;
+  height: 8px;
+  margin-top: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(93, 255, 160, 0.4);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.hud-structure .track span {
+  height: 100%;
+  transition: width 0.12s linear;
+}
+
+.hud-structure .hull {
+  background: var(--hull);
+}
+
+.hud-structure .shield {
+  background: var(--shield);
+}
+
+.hud-structure.under-attack .track {
+  border-color: var(--danger);
+  animation: blink 0.5s steps(2) infinite;
+}
+
+.hud-objective-detail {
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+.hud-message {
+  position: absolute;
+  top: 26%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--accent-strong);
+  opacity: 0;
+  transition: opacity 0.3s;
+  white-space: nowrap;
+  text-shadow: 0 0 18px rgba(90, 200, 255, 0.6);
+}
+
+.hud-message.visible {
+  opacity: 1;
+}
+
+.hud-message.danger {
+  color: var(--danger);
+  text-shadow: 0 0 18px rgba(255, 77, 94, 0.6);
+}
+
+.hud-message.success {
+  color: var(--success);
+  text-shadow: 0 0 18px rgba(93, 255, 160, 0.6);
+}
+
+.hud-warning {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--warning);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  animation: blink 0.8s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.hud-status {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: 260px;
+}
+
+.hud-bar {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+
+.hud-bar label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.hud-bar .track {
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.hud-bar .track span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transition: width 0.08s linear;
+}
+
+.hud-bar.shield span {
+  background: var(--shield);
+  box-shadow: 0 0 8px var(--shield);
+}
+
+.hud-bar.hull span {
+  background: var(--hull);
+  box-shadow: 0 0 8px var(--hull);
+}
+
+.hud-bar.energy span {
+  background: var(--energy);
+  box-shadow: 0 0 8px var(--energy);
+}
+
+/* Stealth e feixe: barras violeta (cor dos motores do CV-ACE-01) e texto
+   ao lado. O feixe é rosa-violeta para não se confundir com o stealth. */
+.hud-bar.stealth,
+.hud-bar.beam {
+  grid-template-columns: 70px 1fr auto;
+}
+
+.hud-bar.beam span {
+  background: #e070ff;
+  box-shadow: 0 0 8px #e070ff;
+  opacity: 0.55;
+}
+
+.hud-bar.beam.ready span,
+.hud-bar.beam.active span {
+  opacity: 1;
+}
+
+.hud-bar.beam em {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  min-width: 62px;
+}
+
+.hud-bar.beam.active em {
+  color: #f0b0ff;
+  font-weight: 700;
+}
+
+.hud-bar.stealth span {
+  background: #a070ff;
+  box-shadow: 0 0 8px #a070ff;
+  opacity: 0.55;
+}
+
+.hud-bar.stealth.ready span,
+.hud-bar.stealth.active span {
+  opacity: 1;
+}
+
+.hud-bar.stealth em {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  min-width: 62px;
+}
+
+.hud-bar.stealth.active em {
+  color: #c9a8ff;
+  font-weight: 700;
+}
+
+.hud-speed {
+  margin-top: 8px;
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+
+.hud-altitude.low {
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.hud-speed .value {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.hud-radar {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  width: 200px;
+  height: 200px;
+}
+
+.hud-lock-hint {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: var(--warning);
+  font-size: 0.9rem;
+}
+
+.hud-help {
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.hud-damage {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(255, 30, 40, 0.65) 100%);
+}
+
+/* ---------- Laser teleguiado: trava e cargas ---------- */
+
+/* Anel que fecha sobre o alvo enquanto a trava enche. Fica centralizado
+   nos colchetes (o .hud-target é o "pai" posicionado). */
+.hud-lock-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border: 2px solid rgba(255, 204, 68, 0.8);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.hud-target.locked .hud-lock-ring {
+  border-color: var(--danger);
+  box-shadow: 0 0 12px var(--danger);
+}
+
+.hud-target.locked {
+  filter: hue-rotate(-45deg) saturate(2);
+}
+
+.hud-lock-state {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--warning);
+}
+
+.hud-target.locked .hud-lock-state {
+  color: var(--danger);
+  animation: blink 0.5s steps(2) infinite;
+}
+
+.hud-missiles {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+
+.hud-missiles label {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  color: var(--text-dim);
+}
+
+.hud-missile-pips {
+  display: flex;
+  gap: 6px;
+}
+
+/* Cada carga: uma "cápsula" que enche de baixo para cima na recarga. */
+.hud-missile-pip {
+  position: relative;
+  width: 16px;
+  height: 26px;
+  border: 1px solid rgba(255, 122, 42, 0.5);
+  border-radius: 8px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hud-missile-pip span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 122, 42, 0.35);
+}
+
+.hud-missile-pip.ready {
+  border-color: #ff9a4a;
+  box-shadow: 0 0 8px rgba(255, 122, 42, 0.8);
+}
+
+.hud-missile-pip.ready span {
+  background: #ff8a3a;
+}
+
+.hud-missile-pip em {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 0.6rem;
+  color: var(--text);
+}
+
+.hud-hint {
+  position: absolute;
+  top: 62%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--warning);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.hud-hint.visible {
+  opacity: 1;
+}
+
+/* ---------- Navegação por teclado/controle (MenuNavigator.js) ---------- */
+
+/* Item destacado. Fica bem visível porque, com controle, é a única
+   indicação de "onde estou" (não há cursor de mouse). */
+.nav-focus {
+  outline: 2px solid var(--warning);
+  outline-offset: 2px;
+  box-shadow: 0 0 14px rgba(255, 204, 68, 0.35);
+}
+
+.setting.nav-focus {
+  border-radius: 6px;
+  background: rgba(255, 204, 68, 0.06);
+}
+
+.menu-hint {
+  margin-top: 14px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.setting small {
+  color: var(--text-dim);
+  margin-left: 6px;
+}
+
+/* Diálogo de confirmação (ConfirmDialog.js) */
+.confirm-dialog {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.confirm-panel {
+  width: 380px;
+  text-align: center;
+}
+
+.confirm-panel p {
+  color: var(--text-dim);
+  line-height: 1.45;
+}
+
+.confirm-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.confirm-buttons .btn {
+  flex: 1;
+}
+
+/* ---------- Slots de save ---------- */
+
+.slot-picker {
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 5;
+}
+
+.slot-panel {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
+
+.slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 14px;
+}
+
+.slot-card.empty {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+.slot-card.empty.nav-focus {
+  opacity: 1;
+}
+
+.game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.saved-msg {
+  color: var(--success);
+  font-weight: 600;
+}
+
+.new-game-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}

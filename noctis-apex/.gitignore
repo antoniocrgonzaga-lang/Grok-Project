@@ -1,0 +1,5 @@
+node_modules/
+# dist/ fica versionado: é o build pronto que o GitHub Pages serve (noctis-apex/dist/).
+*.log
+.DS_Store
+.claude/settings.local.json
