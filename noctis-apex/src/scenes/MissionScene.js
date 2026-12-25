@@ -5,6 +5,7 @@ import { MISSIONS } from '../data/missions.js';
 import { ENVIRONMENTS, environmentModels } from '../environments/index.js';
 import { STRUCTURES } from '../data/structures.js';
 import { OBJECTIVES } from '../objectives/index.js';
+import { t, locMission } from '../i18n/index.js';
 
 // =====================================================================
 //  MissionScene — missão de combate.
@@ -41,13 +42,13 @@ export class MissionScene extends FlightScene {
       extraModels: [...enemyModels, ...structureModels, ...environmentModels(envName, backdrop)],
       pause: {
         onLeave: () => this.finish('abandoned'),
-        leaveLabel: 'Abandonar missão',
-        leaveConfirm: {
-          title: 'Abandonar missão?',
-          message: 'Você não receberá nenhum pagamento.',
-          confirmLabel: 'Abandonar',
-        },
-        hint: 'Abandonar não paga nada. Ser destruído paga uma consolação pelos abates.',
+        leaveLabel: () => t('pause.missionLeave'),
+        leaveConfirm: () => ({
+          title: t('pause.missionLeaveTitle'),
+          message: t('pause.missionLeaveMsg'),
+          confirmLabel: t('pause.missionLeaveConfirm'),
+        }),
+        hint: () => t('pause.missionHint'),
       },
     });
 
@@ -65,7 +66,7 @@ export class MissionScene extends FlightScene {
     this.endTimer = 0;
 
     this.listenToMissionEvents();
-    this.hud.showMessage(this.mission.name.toUpperCase(), 3);
+    this.hud.showMessage(locMission(this.missionId, 'name').toUpperCase(), 3);
     this.game.audio.setMusic('combat');
   }
 
@@ -87,7 +88,7 @@ export class MissionScene extends FlightScene {
     bus.on('shipDestroyed', ({ ship, killer }) => {
       if (ship === this.player) {
         if (this.endMission('failed')) this.game.audio.play('failure', { volume: 0.8 });
-        this.hud.showMessage('NAVE DESTRUÍDA', END_DELAY, 'danger');
+        this.hud.showMessage(t('hud.shipDestroyed'), END_DELAY, 'danger');
       } else if (killer === this.player) {
         this.stats.kills++;
       } else if (killer && killer.isTurret) {
@@ -101,11 +102,11 @@ export class MissionScene extends FlightScene {
       if (boss) {
         this.hud.showMessage('⚠ ' + boss, 4, 'danger'); // semi-chefe (enemies.js bossAnnounce)
       } else if (hasAce) {
-        this.hud.showMessage('⚠ ÁS INIMIGO DETECTADO', 3, 'danger');
+        this.hud.showMessage(t('hud.aceDetected'), 3, 'danger');
       } else if (total) {
-        this.hud.showMessage(`ONDA ${index + 1} DE ${total}`, 2.5);
+        this.hud.showMessage(t('hud.waveOf', { index: index + 1, total }), 2.5);
       } else {
-        this.hud.showMessage('⚠ NOVA ONDA INIMIGA', 2.5); // modo "resistir": sem total
+        this.hud.showMessage(t('hud.newWave'), 2.5); // modo "resistir": sem total
       }
     });
 
@@ -119,7 +120,7 @@ export class MissionScene extends FlightScene {
 
     bus.on('objectiveComplete', () => {
       if (this.endMission('victory')) {
-        this.hud.showMessage('MISSÃO CUMPRIDA', END_DELAY, 'success');
+        this.hud.showMessage(t('hud.missionComplete'), END_DELAY, 'success');
         this.game.audio.play('success', { volume: 0.8 });
       }
     });

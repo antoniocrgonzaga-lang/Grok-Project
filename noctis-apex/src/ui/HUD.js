@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createElement } from './dom.js';
+import { t, locEnemy, locStructure, onLangChange } from '../i18n/index.js';
 
 // =====================================================================
 //  HUD da missão (HTML por cima do canvas).
@@ -59,18 +60,18 @@ export class HUD {
           </div>
         </div>
         <div class="hud-status">
-          <div class="hud-bar shield"><label>ESCUDO</label><div class="track"><span></span></div></div>
-          <div class="hud-bar hull"><label>CASCO</label><div class="track"><span></span></div></div>
-          <div class="hud-bar energy"><label>ENERGIA</label><div class="track"><span></span></div></div>
-          <div class="hud-missiles"><label>TELEGUIADO</label><div class="hud-missile-pips"></div></div>
-          <div class="hud-bar beam" style="display:none"><label>FEIXE</label><div class="track"><span></span></div><em></em></div>
-          <div class="hud-bar stealth" style="display:none"><label>STEALTH</label><div class="track"><span></span></div><em></em></div>
+          <div class="hud-bar shield"><label data-i18n="shield"></label><div class="track"><span></span></div></div>
+          <div class="hud-bar hull"><label data-i18n="hull"></label><div class="track"><span></span></div></div>
+          <div class="hud-bar energy"><label data-i18n="energy"></label><div class="track"><span></span></div></div>
+          <div class="hud-missiles"><label data-i18n="guided"></label><div class="hud-missile-pips"></div></div>
+          <div class="hud-bar beam" style="display:none"><label data-i18n="beam"></label><div class="track"><span></span></div><em></em></div>
+          <div class="hud-bar stealth" style="display:none"><label data-i18n="stealth"></label><div class="track"><span></span></div><em></em></div>
           <div class="hud-speed"><span class="value">0</span> m/s<span class="hud-altitude"></span></div>
         </div>
         <div class="hud-hint"></div>
         <canvas class="hud-radar" width="200" height="200"></canvas>
-        <div class="hud-lock-hint">Clique na tela para controlar a nave com o mouse</div>
-        <div class="hud-help">W/S acelerar/frear · A/D rolar · Shift boost · Mouse esq. atirar · F / Mouse dir. teleguiado (com trava) · T / clique do meio travar alvo à frente · Esc pausa<br>🎮 RT atirar · LT teleguiado · R3 travar alvo à frente · A boost · Start pausa</div>
+        <div class="hud-lock-hint"></div>
+        <div class="hud-help"></div>
         <div class="hud-damage"></div>
       </div>
     `);
@@ -107,6 +108,7 @@ export class HUD {
       structureHull: q('.hud-structure .hull'),
       structureShield: q('.hud-structure .shield'),
       lockHint: q('.hud-lock-hint'),
+      help: q('.hud-help'),
       lockRing: q('.hud-lock-ring'),
       lockState: q('.hud-lock-state'),
       missilePips: q('.hud-missile-pips'),
@@ -120,6 +122,27 @@ export class HUD {
     this.pips = []; // um indicador por carga do laser teleguiado
     this.damageOpacity = 0;
     this.lastObjectiveText = '';
+    this.applyLabels();
+    this.unsubLang = onLangChange(() => {
+      this.applyLabels();
+      this.lastObjectiveText = '';
+    });
+  }
+
+  applyLabels() {
+    this.root.querySelector('[data-i18n="shield"]').textContent = t('hud.shield');
+    this.root.querySelector('[data-i18n="hull"]').textContent = t('hud.hull');
+    this.root.querySelector('[data-i18n="energy"]').textContent = t('hud.energy');
+    this.root.querySelector('[data-i18n="guided"]').textContent = t('hud.guided');
+    this.root.querySelector('[data-i18n="beam"]').textContent = t('hud.beam');
+    this.root.querySelector('[data-i18n="stealth"]').textContent = t('hud.stealth');
+    this.el.lockHint.textContent = t('hud.lockHint');
+    this.el.help.innerHTML = `${t('hud.helpLine1')}<br>${t('hud.helpLine2')}`;
+  }
+
+  destroy() {
+    if (this.unsubLang) this.unsubLang();
+    this.root.remove();
   }
 
   // Mensagem grande no centro (ex.: "ONDA 2"). style: '' | 'danger' | 'success'
@@ -168,7 +191,7 @@ export class HUD {
       this.el.damage.style.opacity = String(this.damageOpacity);
     }
     if (this.el.warning.textContent !== warning) this.el.warning.textContent = warning;
-    this.el.altitude.textContent = altitude === null ? '' : ` · ALT ${Math.max(0, Math.round(altitude))} m`;
+    this.el.altitude.textContent = altitude === null ? '' : ` · ${t('hud.alt')} ${Math.max(0, Math.round(altitude))} m`;
     this.el.altitude.classList.toggle('low', altitude !== null && altitude < 60);
     this.updateStructureBar(structures);
 
@@ -259,7 +282,7 @@ export class HUD {
         this.el.target.style.width = `${size}px`;
         this.el.target.style.height = `${size}px`;
         placeAt(this.el.target, screen.x, screen.y);
-        this.el.targetName.textContent = target.name;
+        this.el.targetName.textContent = target.enemyId ? locEnemy(target.enemyId, 'name') : target.name;
         this.el.targetDistance.textContent = `${Math.round(target.position.distanceTo(player.position))} m`;
         this.el.targetShield.style.width = target.maxShield > 0 ? `${(target.shield / target.maxShield) * 100}%` : '0%';
         this.el.targetHull.style.width = `${(target.hull / target.maxHull) * 100}%`;
@@ -287,7 +310,8 @@ export class HUD {
     const structure = structures[0];
     this.el.structure.style.display = structure ? '' : 'none';
     if (!structure) return;
-    if (this.el.structureName.textContent !== structure.name) this.el.structureName.textContent = structure.name;
+    const sName = structure.structureId ? locStructure(structure.structureId) : structure.name;
+    if (this.el.structureName.textContent !== sName) this.el.structureName.textContent = sName;
     const total = structure.maxHull + structure.maxShield;
     this.el.structureHull.style.width = `${(Math.max(0, structure.hull) / total) * 100}%`;
     this.el.structureShield.style.width = `${(Math.max(0, structure.shield) / total) * 100}%`;
@@ -309,9 +333,9 @@ export class HUD {
     this.el.lockRing.style.width = `${ringSize}px`;
     this.el.lockRing.style.height = `${ringSize}px`;
     if (lock.locked) {
-      this.el.lockState.textContent = '◆ TRAVADO';
+      this.el.lockState.textContent = t('hud.locked');
     } else if (lock.progress > 0) {
-      this.el.lockState.textContent = `TRAVANDO ${Math.round(lock.progress * 100)}%`;
+      this.el.lockState.textContent = t('hud.locking', { pct: Math.round(lock.progress * 100) });
     } else {
       this.el.lockState.textContent = '';
     }
@@ -327,19 +351,19 @@ export class HUD {
     let text;
     if (b.active) {
       fraction = b.timeLeft / b.def.duration;
-      text = 'DISPARANDO';
+      text = t('hud.beamFiring');
     } else if (b.cooldown > 0) {
       fraction = 1 - b.cooldown / b.def.cooldown;
       text = `${Math.ceil(b.cooldown)} s`;
     } else if (b.charge >= b.def.chargeTime) {
       fraction = 1;
-      text = 'SOLTE O TIRO!';
+      text = t('hud.beamRelease');
     } else if (b.charge > 0) {
       fraction = b.charge / b.def.chargeTime;
-      text = 'CARREGANDO';
+      text = t('hud.beamCharging');
     } else {
       fraction = 0;
-      text = 'segure o tiro';
+      text = t('hud.beamHold');
     }
     this.el.beam.style.width = `${fraction * 100}%`;
     this.el.beamRow.classList.toggle('active', b.active || b.charge >= b.def.chargeTime);
@@ -360,13 +384,13 @@ export class HUD {
     let text;
     if (s.active) {
       fraction = s.timeLeft / s.duration;
-      text = `ATIVO ${Math.ceil(s.timeLeft)} s`;
+      text = t('hud.stealthActive', { sec: Math.ceil(s.timeLeft) });
     } else if (s.recharge > 0) {
       fraction = 1 - s.recharge / s.cooldown;
       text = `${Math.ceil(s.recharge)} s`;
     } else {
       fraction = 1;
-      text = 'PRONTO · Q / Y';
+      text = t('hud.stealthReady');
     }
     this.el.stealth.style.width = `${fraction * 100}%`;
     this.el.stealthRow.classList.toggle('active', s.active);

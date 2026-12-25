@@ -21,6 +21,7 @@ import { resolveShipCollisions, resolveObstacleCollisions, resolveTerrainCollisi
 import { ChaseCamera } from '../systems/chaseCamera.js';
 import { HUD } from '../ui/HUD.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
+import { t, locShip, locEnemy, locStructure } from '../i18n/index.js';
 import { TurretSystem } from '../systems/turrets.js';
 
 // =====================================================================
@@ -112,7 +113,7 @@ export class FlightScene extends BaseScene {
     // que a loja mostra (systems/loadout.js).
     const loadout = computeLoadout(owned.shipId, owned.equipped, owned.level);
     const ship = new Ship({
-      name: def.name,
+      name: locShip(owned.shipId, 'name'),
       model: this.game.assets.get(def.model),
       stats: loadout.stats,
       weapon: loadout.primary,
@@ -143,11 +144,12 @@ export class FlightScene extends BaseScene {
   addStructure(structureId, position) {
     const def = STRUCTURES[structureId];
     const structure = new Structure({
-      name: def.name,
+      name: locStructure(structureId),
       model: this.game.assets.get(def.model),
       stats: def.stats,
       radius: def.radius,
     });
+    structure.structureId = structureId;
     structure.object3d.position.copy(position);
     if (def.onGround && this.terrain) {
       structure.object3d.position.y = this.terrain.heightAt(position.x, position.z);
@@ -184,7 +186,7 @@ export class FlightScene extends BaseScene {
       position.y = Math.min(Math.max(position.y, ground + 120), this.terrain.maxAltitude - 60);
     }
     const ship = new Ship({
-      name: def.name,
+      name: locEnemy(enemyId, 'name'),
       model: this.game.assets.get(def.model),
       stats: def.stats,
       weapon: PARTS[def.weapon],
@@ -192,6 +194,7 @@ export class FlightScene extends BaseScene {
       team: 'enemy',
       isAce: !!def.isAce,
     });
+    ship.enemyId = enemyId;
     ship.brain = createBrain(def.ai);
     if (options.target) ship.brain.assignment = options.target;
     ship.object3d.position.copy(position);
@@ -409,9 +412,9 @@ export class FlightScene extends BaseScene {
   flightWarning() {
     const player = this.player;
     if (!player.alive) return '';
-    if (player.position.length() > this.arenaRadius) return '⚠ SAINDO DA ÁREA DE COMBATE — RETORNE';
+    if (player.position.length() > this.arenaRadius) return t('hud.warnOutOfBounds');
     if (this.terrain) {
-      if (player.position.y > this.terrain.maxAltitude) return '⚠ ALTITUDE MÁXIMA — DESÇA';
+      if (player.position.y > this.terrain.maxAltitude) return t('hud.warnMaxAltitude');
       // Chão perto e descendo rápido: hora de puxar o nariz.
       if (this.altitudeAboveGround() < 60 && player.velocity.y < -8) return '⚠ TERRENO — SUBA!';
     }
@@ -481,12 +484,12 @@ export class FlightScene extends BaseScene {
     if (!ship.alive) return;
     if (!ship.missile) return;
     if (!ship.lock.locked) {
-      this.hud.showHint('SEM TRAVA — mantenha o alvo na mira');
+      this.hud.showHint(t('hud.hintNoLock'));
       return;
     }
     const index = ship.missileSlots.findIndex((slot) => slot.reload <= 0);
     if (index === -1) {
-      this.hud.showHint('LASER TELEGUIADO RECARREGANDO');
+      this.hud.showHint(t('hud.hintMissileReload'));
       return;
     }
     const muzzles = ship.dualMuzzles.length > 0 ? ship.dualMuzzles : ship.muzzles;
@@ -549,7 +552,7 @@ export class FlightScene extends BaseScene {
     if (event === 'charged') {
       audio.play('beamCharged', { volume: 0.6 });
     } else if (event === 'fired') {
-      this.hud.showHint('FEIXE!');
+      this.hud.showHint(t('hud.hintBeam'));
       audio.play('beam', { volume: 0.8 });
       this.chaseCamera.addShake(0.25);
     }
@@ -560,16 +563,16 @@ export class FlightScene extends BaseScene {
     const audio = this.game.audio;
     const s = this.player.stealth;
     if (event === 'on') {
-      this.hud.showHint('STEALTH ATIVADO — os inimigos perderam você');
+      this.hud.showHint(t('hud.hintStealthOn'));
       audio.play('stealthOn', { volume: 0.8 });
     } else if (event === 'off') {
-      this.hud.showHint('STEALTH DESLIGADO');
+      this.hud.showHint(t('hud.hintStealthOff'));
       audio.play('stealthOff', { volume: 0.7 });
     } else if (event === 'revealed') {
-      this.hud.showHint('STEALTH DESFEITO — atirar revela a nave');
+      this.hud.showHint(t('hud.hintStealthBroken'));
       audio.play('stealthOff', { volume: 0.7 });
     } else if (event === 'denied') {
-      this.hud.showHint(`STEALTH RECARREGANDO (${Math.ceil(s.recharge)} s)`);
+      this.hud.showHint(t('hud.hintStealthCooldown', { sec: Math.ceil(s.recharge) }));
       audio.play('error', { volume: 0.5 });
     }
   }
@@ -584,6 +587,8 @@ export class FlightScene extends BaseScene {
     if (this.beams) this.beams.dispose();
     if (this.asteroids) this.asteroids.dispose();
     if (this.effects) this.effects.dispose();
+    if (this.hud) this.hud.destroy();
+    if (this.pauseMenu) this.pauseMenu.destroy();
     super.exit(); // libera tudo da cena 3D e limpa a UI
   }
 }

@@ -1,21 +1,18 @@
 import { createElement, escapeHtml } from './dom.js';
 import { formatCredits, formatTime } from '../systems/economy.js';
+import { t, locMission } from '../i18n/index.js';
 
-// Tela de resultado: estatísticas da missão + pagamento linha a linha.
-// Botões: "Voltar ao hangar" (onContinue) e "Jogar de novo" (onReplay:
-// a mesma missão outra vez, sem passar pelo hangar).
-// replay = a missão já estava concluída antes desta partida: paga
-// normalmente, mas a campanha não avança (pedido do usuário).
-
-const TITLES = {
-  victory: { text: 'MISSÃO CUMPRIDA', className: 'success' },
-  failed: { text: 'MISSÃO FRACASSADA', className: 'danger' },
-  abandoned: { text: 'MISSÃO ABANDONADA', className: 'neutral' },
+const TITLE_CLASSES = {
+  victory: 'success',
+  failed: 'danger',
+  abandoned: 'neutral',
 };
 
 export class ResultsUI {
-  constructor(uiRoot, { mission, outcome, stats, payout, credits, replay = false, onContinue, onReplay }) {
-    const title = TITLES[outcome];
+  constructor(uiRoot, { missionId, mission, outcome, stats, payout, credits, replay = false, onContinue, onReplay }) {
+    const titleClass = TITLE_CLASSES[outcome];
+    const titleText = t(`results.${outcome}`);
+    const missionName = missionId ? locMission(missionId, 'name') : mission.name;
     const accuracy = stats.shotsFired > 0 ? Math.round((stats.shotsHit / stats.shotsFired) * 100) : 0;
 
     const lines = payout.lines
@@ -31,23 +28,23 @@ export class ResultsUI {
     this.root = createElement(`
       <div class="overlay results">
         <div class="panel results-panel">
-          <div class="results-mission">${escapeHtml(mission.name)}${replay ? ' <span class="badge">🔁 Replay</span>' : ''}</div>
-          <h1 class="results-title ${title.className}">${title.text}</h1>
+          <div class="results-mission">${escapeHtml(missionName)}${replay ? ` <span class="badge">${escapeHtml(t('results.replayBadge'))}</span>` : ''}</div>
+          <h1 class="results-title ${titleClass}">${escapeHtml(titleText)}</h1>
           <div class="results-stats">
-            <div><span>Tempo</span><strong>${formatTime(stats.time)}</strong></div>
-            <div><span>Abates</span><strong>${stats.kills}</strong></div>
-            <div><span>Precisão</span><strong>${accuracy}%</strong></div>
-            <div><span>Dano no casco</span><strong>${Math.round(stats.hullDamageTaken)}</strong></div>
+            <div><span>${escapeHtml(t('results.time'))}</span><strong>${formatTime(stats.time)}</strong></div>
+            <div><span>${escapeHtml(t('results.kills'))}</span><strong>${stats.kills}</strong></div>
+            <div><span>${escapeHtml(t('results.accuracy'))}</span><strong>${accuracy}%</strong></div>
+            <div><span>${escapeHtml(t('results.hullDamage'))}</span><strong>${Math.round(stats.hullDamageTaken)}</strong></div>
           </div>
           <table class="payout">
             <tbody>${lines}</tbody>
-            <tfoot><tr><td>Total</td><td class="amount">¤ ${formatCredits(payout.total)}</td></tr></tfoot>
+            <tfoot><tr><td>${escapeHtml(t('results.total'))}</td><td class="amount">¤ ${formatCredits(payout.total)}</td></tr></tfoot>
           </table>
-          <div class="results-balance">Saldo atual: <strong>¤ ${formatCredits(credits)}</strong></div>
-          ${replay ? '<p class="hint results-replay">Replay: a missão já estava concluída, então a campanha não avança.</p>' : ''}
+          <div class="results-balance">${escapeHtml(t('results.balance'))} <strong>¤ ${formatCredits(credits)}</strong></div>
+          ${replay ? `<p class="hint results-replay">${escapeHtml(t('results.replayNote'))}</p>` : ''}
           <div class="results-actions">
-            <button class="btn btn-primary btn-large" data-action="continue">Voltar ao hangar</button>
-            <button class="btn btn-large" data-action="replay">🔁 ${outcome === 'victory' ? 'Jogar de novo' : 'Tentar de novo'}</button>
+            <button class="btn btn-primary btn-large" data-action="continue">${escapeHtml(t('results.backToHangar'))}</button>
+            <button class="btn btn-large" data-action="replay">🔁 ${escapeHtml(outcome === 'victory' ? t('results.playAgain') : t('results.tryAgain'))}</button>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ENEMIES } from '../data/enemies.js';
+import { t, locEnemy } from '../i18n/index.js';
 
 // =====================================================================
 //  Objetivo "Eliminar esquadrão": ondas de inimigos; a missão termina
@@ -51,7 +52,7 @@ export function createEliminateObjective(mission, ctx) {
     let boss = null;
     let n = 0;
     for (const group of wave) {
-      if (ENEMIES[group.enemy].bossAnnounce) boss = ENEMIES[group.enemy].bossAnnounce;
+      if (ENEMIES[group.enemy].bossAnnounce) boss = locEnemy(group.enemy, 'bossAnnounce');
       for (let i = 0; i < group.count; i++) {
         // Formação solta: cada nave a até ~60 unidades do centro.
         const offset = new THREE.Vector3(
@@ -91,13 +92,13 @@ export function createEliminateObjective(mission, ctx) {
 
     // Texto para o topo do HUD.
     getStatus() {
-      if (waveIndex < 0) return { title: 'Aguardando contato', detail: 'Inimigos se aproximando...' };
+      if (waveIndex < 0) return { title: t('objectiveStatus.awaitingContact'), detail: t('objectiveStatus.enemiesApproaching') };
       if (aliveInWave <= 0 && !complete) {
-        return { title: `Onda ${waveIndex + 1}/${waves.length} eliminada`, detail: 'Próxima onda chegando...' };
+        return { title: t('objectiveStatus.waveCleared', { index: waveIndex + 1, total: waves.length }), detail: t('objectiveStatus.nextWaveIncoming') };
       }
       return {
-        title: `Onda ${waveIndex + 1}/${waves.length}`,
-        detail: `Inimigos restantes: ${Math.max(0, aliveInWave)}`,
+        title: t('objectiveStatus.wave', { index: waveIndex + 1, total: waves.length }),
+        detail: t('objectiveStatus.enemiesRemaining', { count: Math.max(0, aliveInWave) }),
       };
     },
   };

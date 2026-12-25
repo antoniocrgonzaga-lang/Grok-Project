@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t, locStructure } from '../i18n/index.js';
 
 // =====================================================================
 //  Objetivo "Defender posição" (Fase 4): proteger uma estrutura (estação,
@@ -41,7 +42,8 @@ export function createDefendObjective(mission, ctx) {
     if (ship === structure) {
       if (!finished) {
         finished = true;
-        ctx.bus.emit('objectiveFailed', { reason: `${structure.name.toUpperCase()} DESTRUÍDA` });
+        const sName = structure.structureId ? locStructure(structure.structureId) : structure.name;
+        ctx.bus.emit('objectiveFailed', { reason: t('objectiveStatus.structureDestroyed', { structure: sName.toUpperCase() }) });
       }
     } else if (ship.team === 'enemy') {
       alive--;
@@ -112,16 +114,17 @@ export function createDefendObjective(mission, ctx) {
     // Texto para o topo do HUD. A barra de vida da estrutura o HUD
     // desenha à parte (ver HUD.js, structures).
     getStatus() {
-      const title = `Defender: ${structure.name}`;
-      const enemies = `Inimigos: ${Math.max(0, alive)}`;
+      const sName = structure.structureId ? locStructure(structure.structureId) : structure.name;
+      const title = t('objectiveStatus.defendTitle', { structure: sName });
+      const enemies = t('objectiveStatus.enemiesCount', { count: Math.max(0, alive) });
       if (timed) {
         const left = Math.max(0, mission.duration - elapsed);
         const clock = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
-        return { title, detail: `Resista: ${clock} · ${enemies}` };
+        return { title, detail: t('objectiveStatus.holdOut', { clock, enemies }) };
       }
-      if (waveIndex < 0) return { title, detail: 'Inimigos se aproximando...' };
-      if (alive <= 0) return { title, detail: `Onda ${waveIndex + 1}/${waves.length} eliminada · próxima chegando...` };
-      return { title, detail: `Onda ${waveIndex + 1}/${waves.length} · ${enemies}` };
+      if (waveIndex < 0) return { title, detail: t('objectiveStatus.enemiesApproaching') };
+      if (alive <= 0) return { title, detail: t('objectiveStatus.defendWaveCleared', { index: waveIndex + 1, total: waves.length }) };
+      return { title, detail: t('objectiveStatus.defendWave', { index: waveIndex + 1, total: waves.length, enemies }) };
     },
   };
 }

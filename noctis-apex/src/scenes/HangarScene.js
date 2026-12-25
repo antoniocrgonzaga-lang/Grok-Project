@@ -5,6 +5,7 @@ import { createHangarSet } from '../environments/hangar.js';
 import { attachEngineGlows } from '../entities/engineGlow.js';
 import { createNewGame, getActiveShip, firstEmptySlot, loadSlot, deleteSlot, listSlots } from '../systems/save.js';
 import { showSlotPicker } from '../ui/SlotPicker.js';
+import { t } from '../i18n/index.js';
 import { buyPart, equipPart, buyShip, setActiveShip, upgradeShip } from '../systems/economy.js';
 import { disposeObject } from '../core/dispose.js';
 import { NewGameUI } from '../ui/NewGameUI.js';
@@ -170,7 +171,7 @@ export class HangarScene extends BaseScene {
               this.game.slot = slot;
               this.game.saveGame();
               this.game.audio.play('purchase', { volume: 0.7 });
-              this.ui.gameMessage = `Jogo salvo no Slot ${slot}.`;
+              this.ui.setSavedSlot(slot);
               this.ui.refresh();
             },
           });
@@ -207,9 +208,9 @@ export class HangarScene extends BaseScene {
     if (sound) this.game.audio.play(sound, { volume: 0.8 });
     if (!result.ok) {
       showConfirm(this.game.ui, this.game.menu, {
-        title: 'Não foi possível',
+        title: t('common.notPossible'),
         message: result.reason,
-        confirmLabel: 'OK',
+        confirmLabel: t('common.ok'),
         danger: false,
         onConfirm: () => {},
       });

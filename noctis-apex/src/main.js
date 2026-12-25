@@ -1,10 +1,13 @@
 // Ponto de entrada: monta o Game, registra as cenas e começa no hangar.
 
+import { initI18n } from './i18n/index.js';
 import { Game } from './core/Game.js';
 import { HangarScene } from './scenes/HangarScene.js';
 import { MissionScene } from './scenes/MissionScene.js';
 import { ResultsScene } from './scenes/ResultsScene.js';
 import { MiningScene } from './scenes/MiningScene.js';
+
+initI18n();
 
 const game = new Game({
   canvas: document.getElementById('game-canvas'),

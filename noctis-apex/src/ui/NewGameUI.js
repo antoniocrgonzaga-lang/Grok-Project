@@ -1,51 +1,58 @@
 import { SHIPS } from '../data/ships.js';
+import { t, locShip, langSwitcherHtml, bindLangSwitcher, onLangChange } from '../i18n/index.js';
 import { createElement, escapeHtml } from './dom.js';
 import { shipStatsHtml } from './shipStats.js';
 
 // Tela de jogo novo: escolher a primeira nave entre as "starter".
-// Clicar num cartão mostra a nave no hangar 3D (onPreview); "Confirmar"
-// cria o save (onConfirm). A UI não cria o save sozinha: quem decide é
-// a HangarScene.
-//   onBack -> se existir, mostra "Voltar" (cancelar o jogo novo e voltar
-//             ao jogo aberto)
-//   onLoad -> se existir, mostra "Carregar jogo" (há saves nos slots)
-
 export class NewGameUI {
   constructor(uiRoot, { onPreview, onConfirm, onBack = null, onLoad = null }) {
     const starters = Object.entries(SHIPS).filter(([, ship]) => ship.starter);
+    this.starters = starters;
     this.selectedId = starters[0][0];
+    this.callbacks = { onPreview, onConfirm, onBack, onLoad };
 
-    const cards = starters
+    this.root = createElement('<div class="new-game"></div>');
+    uiRoot.appendChild(this.root);
+
+    this.render();
+    this.unsubLang = onLangChange(() => this.render());
+  }
+
+  render() {
+    const { onPreview, onConfirm, onBack, onLoad } = this.callbacks;
+    const cards = this.starters
       .map(
         ([id, ship]) => `
         <button class="ship-card" data-ship="${id}">
           <div class="ship-card-header">
-            <span class="ship-card-name">${escapeHtml(ship.name)}</span>
-            <span class="ship-card-class">${escapeHtml(ship.class)}</span>
+            <span class="ship-card-name">${escapeHtml(locShip(id, 'name'))}</span>
+            <span class="ship-card-class">${escapeHtml(locShip(id, 'class'))}</span>
           </div>
-          <p class="ship-card-desc">${escapeHtml(ship.description)}</p>
+          <p class="ship-card-desc">${escapeHtml(locShip(id, 'description'))}</p>
           <div class="ship-card-stats">${shipStatsHtml(id, ship.defaultLoadout)}</div>
         </button>`,
       )
       .join('');
 
-    this.root = createElement(`
-      <div class="new-game">
-        <div class="panel new-game-panel">
-          <h1 class="game-title">HANGAR ORBITAL</h1>
-          <h2>Escolha sua primeira nave</h2>
-          <p class="hint">Você poderá comprar as outras depois, na concessionária.</p>
-          <div class="ship-cards">${cards}</div>
-          <div class="new-game-actions">
-            <button class="btn btn-primary btn-large" data-action="confirm">Confirmar e entrar no hangar</button>
-            ${onLoad ? '<button class="btn" data-action="load">Carregar jogo…</button>' : ''}
-            ${onBack ? '<button class="btn" data-action="back">Voltar ao jogo atual</button>' : ''}
-          </div>
-          <div class="menu-hint">Navegar: setas / WASD / 🎮 direcional · Confirmar: Enter / 🎮 A · Voltar: Esc / 🎮 B</div>
+    this.root.innerHTML = `
+      <div class="panel new-game-panel">
+        <div class="new-game-header">
+          <h1 class="game-title">${escapeHtml(t('app.gameTitle'))}</h1>
+          ${langSwitcherHtml('newgame-lang')}
         </div>
+        <h2>${escapeHtml(t('newGame.subtitle'))}</h2>
+        <p class="hint">${escapeHtml(t('newGame.hint'))}</p>
+        <div class="ship-cards">${cards}</div>
+        <div class="new-game-actions">
+          <button class="btn btn-primary btn-large" data-action="confirm">${escapeHtml(t('newGame.confirm'))}</button>
+          ${onLoad ? `<button class="btn" data-action="load">${escapeHtml(t('newGame.load'))}</button>` : ''}
+          ${onBack ? `<button class="btn" data-action="back">${escapeHtml(t('newGame.back'))}</button>` : ''}
+        </div>
+        <div class="menu-hint">${escapeHtml(t('common.menuHint'))}</div>
       </div>
-    `);
-    uiRoot.appendChild(this.root);
+    `;
+
+    bindLangSwitcher(this.root);
 
     this.root.querySelectorAll('.ship-card').forEach((card) => {
       card.addEventListener('click', () => {
@@ -69,6 +76,7 @@ export class NewGameUI {
   }
 
   destroy() {
+    if (this.unsubLang) this.unsubLang();
     this.root.remove();
   }
 }

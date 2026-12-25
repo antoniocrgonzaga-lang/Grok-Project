@@ -47,6 +47,7 @@ export class ResultsScene extends BaseScene {
     applyMissionResult(this.game.state, missionId, outcome, payout);
     return () =>
       new ResultsUI(this.game.ui, {
+        missionId,
         mission,
         outcome,
         stats,
@@ -64,6 +65,7 @@ export class ResultsScene extends BaseScene {
     applyCargoSale(this.game.state, sale);
     return () =>
       new MiningResultsUI(this.game.ui, {
+        siteId,
         site: MINING_SITES[siteId],
         sale,
         lostCargo,

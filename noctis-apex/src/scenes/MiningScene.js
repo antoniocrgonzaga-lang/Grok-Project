@@ -7,6 +7,7 @@ import { MINING_DEATH_CARGO_LOSS } from '../data/balance.js';
 import { createMiningField, BACKDROP_MODELS } from '../environments/miningField.js';
 import { MiningLaser } from '../systems/mining.js';
 import { MiningHUD } from '../ui/MiningHUD.js';
+import { t, locMiningSite, locOre } from '../i18n/index.js';
 
 // =====================================================================
 //  MiningScene — mineração num dos locais de miningSites.js.
@@ -41,9 +42,9 @@ export class MiningScene extends FlightScene {
       ],
       pause: {
         onLeave: () => this.finish(false),
-        leaveLabel: 'Voltar ao hangar e vender a carga',
+        leaveLabel: () => t('pause.miningLeave'),
         leaveDanger: false,
-        hint: 'Você fica com tudo o que coletou até agora.',
+        hint: () => t('pause.miningHint'),
       },
     });
 
@@ -63,25 +64,25 @@ export class MiningScene extends FlightScene {
     this.fullWarned = false;
 
     this.listenToMiningEvents();
-    this.hud.showMessage(this.site.name.toUpperCase(), 3);
+    this.hud.showMessage(locMiningSite(this.siteId, 'name').toUpperCase(), 3);
     this.game.audio.setMusic('mining');
   }
 
   listenToMiningEvents() {
     this.bus.on('oreCollected', ({ oreId }) => {
       this.game.audio.play('ore', { volume: 0.7 });
-      this.hud.showHint(`+1 ${ORES[oreId].name}`, 1);
+      this.hud.showHint(`+1 ${locOre(oreId)}`, 1);
       if (this.miner.isFull && !this.fullWarned) {
         this.fullWarned = true;
-        this.hud.showMessage('COMPARTIMENTO CHEIO', 3, 'success');
+        this.hud.showMessage(t('hud.miningCargoFull'), 3, 'success');
       }
     });
     this.bus.on('cargoFull', () => {
-      this.hud.showHint('COMPARTIMENTO CHEIO — Esc para voltar ao hangar', 1.5);
+      this.hud.showHint(t('hud.miningCargoFullHint'), 1.5);
     });
     this.bus.on('laserOverheated', () => {
       this.game.audio.play('overheat', { volume: 0.8 });
-      this.hud.showHint('LASER SUPERAQUECIDO — aguarde esfriar', 2);
+      this.hud.showHint(t('hud.miningOverheatHint'), 2);
     });
     this.bus.on('shipDestroyed', ({ ship }) => {
       if (ship !== this.player || this.ended) return;
@@ -89,7 +90,7 @@ export class MiningScene extends FlightScene {
       this.destroyed = true;
       this.lostCargo = this.miner.loseFraction(MINING_DEATH_CARGO_LOSS);
       this.endTimer = END_DELAY;
-      this.hud.showMessage('NAVE DESTRUÍDA — parte da carga se perdeu', END_DELAY, 'danger');
+      this.hud.showMessage(t('hud.miningDestroyed'), END_DELAY, 'danger');
     });
   }
 
@@ -122,8 +123,8 @@ export class MiningScene extends FlightScene {
     const remaining = this.env.nodes.filter((node) => !node.depleted).length;
     const drones = this.enemies.filter((enemy) => enemy.alive).length;
     return {
-      title: this.site.name,
-      detail: drones > 0 ? `⚠ ${drones} drone(s) pirata(s) atacando!` : `Nós de minério restantes: ${remaining}`,
+      title: locMiningSite(this.siteId, 'name'),
+      detail: drones > 0 ? t('hud.miningDronesAttack', { count: drones }) : t('hud.miningNodesLeft', { count: remaining }),
     };
   }
 
@@ -141,7 +142,7 @@ export class MiningScene extends FlightScene {
       const offset = new THREE.Vector3((Math.random() - 0.5) * 60, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 60);
       this.spawnEnemy('pirate_drone', center.clone().add(offset));
     }
-    this.hud.showMessage('⚠ DRONES PIRATAS', 2.5, 'danger');
+    this.hud.showMessage(t('hud.miningDronesAlert'), 2.5, 'danger');
     this.game.audio.play('alarmWave', { volume: 0.6 });
   }
 
@@ -155,6 +156,11 @@ export class MiningScene extends FlightScene {
       destroyed,
       time: this.time,
     });
+  }
+
+  exit() {
+    if (this.miningHud) this.miningHud.destroy();
+    super.exit();
   }
 }
 

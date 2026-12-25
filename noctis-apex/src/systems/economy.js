@@ -9,6 +9,7 @@ import {
 } from '../data/balance.js';
 import { SHIPS, MAX_SHIP_LEVEL } from '../data/ships.js';
 import { ORES } from '../data/ores.js';
+import { t, locOre, getLocale } from '../i18n/index.js';
 import { PARTS } from '../data/parts.js';
 
 // =====================================================================
@@ -37,7 +38,7 @@ export function computeMissionPayout(mission, outcome, stats) {
   const lines = [];
 
   if (outcome === 'victory') {
-    lines.push({ label: 'Recompensa da missão', detail: '', amount: base });
+    lines.push({ label: t('economy.missionReward'), detail: '', amount: base });
 
     // Bônus de tempo: cheio até parTime, cai a zero em 2x parTime. Não
     // existe em missões de "resistir X minutos" (o tempo é fixo).
@@ -46,8 +47,8 @@ export function computeMissionPayout(mission, outcome, stats) {
       const timeFactor = clamp01((2 * par - stats.time) / par);
       const timeBonus = Math.round(base * MISSION_BONUS.timeFraction * timeFactor);
       lines.push({
-        label: 'Bônus de tempo',
-        detail: `${formatTime(stats.time)} (meta ${formatTime(par)})`,
+        label: t('economy.timeBonus'),
+        detail: t('economy.timeBonusDetail', { time: formatTime(stats.time), par: formatTime(par) }),
         amount: timeBonus,
       });
     }
@@ -55,8 +56,8 @@ export function computeMissionPayout(mission, outcome, stats) {
     // "Defender posição": bônus pelo que sobrou da estrutura.
     if (stats.structureHealth !== undefined) {
       lines.push({
-        label: 'Bônus da estrutura',
-        detail: `${Math.round(stats.structureHealth * 100)}% preservada`,
+        label: t('economy.structureBonus'),
+        detail: t('economy.structureBonusDetail', { pct: Math.round(stats.structureHealth * 100) }),
         amount: Math.round(base * MISSION_BONUS.structureFraction * stats.structureHealth),
       });
     }
@@ -67,28 +68,28 @@ export function computeMissionPayout(mission, outcome, stats) {
     const accFactor = clamp01((accuracy - accuracyMin) / (accuracyFull - accuracyMin));
     const accBonus = Math.round(base * MISSION_BONUS.accuracyFraction * accFactor);
     lines.push({
-      label: 'Bônus de precisão',
-      detail: `${Math.round(accuracy * 100)}% de acertos`,
+      label: t('economy.accuracyBonus'),
+      detail: t('economy.accuracyBonusDetail', { pct: Math.round(accuracy * 100) }),
       amount: accBonus,
     });
 
     // Bônus sem dano no casco.
     const noDamage = stats.hullDamageTaken <= 0;
     lines.push({
-      label: 'Bônus sem dano',
-      detail: noDamage ? 'casco intacto' : `${Math.round(stats.hullDamageTaken)} de dano no casco`,
+      label: t('economy.noDamageBonus'),
+      detail: noDamage ? t('economy.hullIntact') : t('economy.hullDamageDetail', { dmg: Math.round(stats.hullDamageTaken) }),
       amount: noDamage ? Math.round(base * MISSION_BONUS.noDamageFraction) : 0,
     });
   } else if (outcome === 'failed') {
     const cap = base * MISSION_CONSOLATION.maxFractionOfReward;
     const amount = Math.round(Math.min(stats.kills * MISSION_CONSOLATION.perKill, cap));
     lines.push({
-      label: 'Pagamento de consolação',
-      detail: `${stats.kills} abate(s)`,
+      label: t('economy.consolation'),
+      detail: t('economy.consolationDetail', { kills: stats.kills }),
       amount,
     });
   } else {
-    lines.push({ label: 'Missão abandonada', detail: 'sem pagamento', amount: 0 });
+    lines.push({ label: t('economy.abandoned'), detail: t('economy.abandonedDetail'), amount: 0 });
   }
 
   const total = lines.reduce((sum, line) => sum + line.amount, 0);
@@ -155,11 +156,11 @@ export function shopPartsForSlot(slot, ownedShip) {
 export function buyPart(state, shipUid, partId) {
   const owned = state.ownedShips.find((s) => s.uid === shipUid);
   const price = getPartPrice(partId);
-  if (!owned) return { ok: false, reason: 'Nave não encontrada.' };
-  if (price === null) return { ok: false, reason: 'Esta peça não está à venda.' };
-  if (!fitsShip(partId, owned.shipId)) return { ok: false, reason: 'Esta peça é exclusiva de outra nave.' };
-  if (ownsPart(owned, partId)) return { ok: false, reason: 'Esta nave já tem esta peça.' };
-  if (state.credits < price) return { ok: false, reason: 'Créditos insuficientes.' };
+  if (!owned) return { ok: false, reason: t('economy.errShipNotFound') };
+  if (price === null) return { ok: false, reason: t('economy.errPartNotForSale') };
+  if (!fitsShip(partId, owned.shipId)) return { ok: false, reason: t('economy.errPartExclusive') };
+  if (ownsPart(owned, partId)) return { ok: false, reason: t('economy.errPartOwned') };
+  if (state.credits < price) return { ok: false, reason: t('economy.errInsufficientCredits') };
   state.credits -= price;
   owned.ownedParts = owned.ownedParts || [];
   owned.ownedParts.push(partId);
@@ -170,8 +171,8 @@ export function buyPart(state, shipUid, partId) {
 export function equipPart(state, shipUid, partId) {
   const owned = state.ownedShips.find((s) => s.uid === shipUid);
   const part = PARTS[partId];
-  if (!owned || !part || !ownsPart(owned, partId)) return { ok: false, reason: 'Peça indisponível.' };
-  if (!fitsShip(partId, owned.shipId)) return { ok: false, reason: 'Esta peça é exclusiva de outra nave.' };
+  if (!owned || !part || !ownsPart(owned, partId)) return { ok: false, reason: t('economy.errPartUnavailable') };
+  if (!fitsShip(partId, owned.shipId)) return { ok: false, reason: t('economy.errPartExclusive') };
   owned.equipped[part.slot] = partId;
   return { ok: true };
 }
@@ -197,10 +198,10 @@ export function isShipUnlocked(state, shipId) {
 // ativa (quem compra uma nave quer voar nela). Retorna { ok, reason }.
 export function buyShip(state, shipId) {
   const price = getShipPrice(shipId);
-  if (price === null) return { ok: false, reason: 'Esta nave não está à venda.' };
-  if (ownsShip(state, shipId)) return { ok: false, reason: 'Você já tem esta nave.' };
-  if (!isShipUnlocked(state, shipId)) return { ok: false, reason: 'Esta nave ainda não foi liberada.' };
-  if (state.credits < price) return { ok: false, reason: 'Créditos insuficientes.' };
+  if (price === null) return { ok: false, reason: t('economy.errShipNotForSale') };
+  if (ownsShip(state, shipId)) return { ok: false, reason: t('economy.errShipOwned') };
+  if (!isShipUnlocked(state, shipId)) return { ok: false, reason: t('economy.errShipLocked') };
+  if (state.credits < price) return { ok: false, reason: t('economy.errInsufficientCredits') };
   state.credits -= price;
   const uid = `s${state.nextUid}`;
   state.nextUid += 1;
@@ -222,7 +223,7 @@ export function computeCargoSale(cargo) {
     .filter(([, units]) => units > 0)
     .map(([oreId, units]) => {
       const price = ORE_PRICES[oreId] || 0;
-      return { oreId, label: ORES[oreId].name, units, price, amount: units * price };
+      return { oreId, label: locOre(oreId), units, price, amount: units * price };
     });
   const total = lines.reduce((sum, line) => sum + line.amount, 0);
   return { lines, total };
@@ -242,10 +243,10 @@ export function getUpgradeCost(currentLevel) {
 
 export function upgradeShip(state, shipUid) {
   const owned = state.ownedShips.find((s) => s.uid === shipUid);
-  if (!owned) return { ok: false, reason: 'Nave não encontrada.' };
+  if (!owned) return { ok: false, reason: t('economy.errShipNotFound') };
   const cost = getUpgradeCost(owned.level);
-  if (cost === null) return { ok: false, reason: 'Esta nave já está no nível máximo.' };
-  if (state.credits < cost) return { ok: false, reason: 'Créditos insuficientes.' };
+  if (cost === null) return { ok: false, reason: t('economy.errMaxLevel') };
+  if (state.credits < cost) return { ok: false, reason: t('economy.errInsufficientCredits') };
   state.credits -= cost;
   owned.level += 1;
   return { ok: true };
@@ -265,5 +266,5 @@ export function formatTime(seconds) {
 
 // 12500 -> "12.500" (separador de milhar brasileiro).
 export function formatCredits(value) {
-  return Math.round(value).toLocaleString('pt-BR');
+  return Math.round(value).toLocaleString(getLocale());
 }

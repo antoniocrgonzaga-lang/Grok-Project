@@ -11,6 +11,11 @@ combate ou sai para minerar. Com os créditos ganhos, compra e melhora naves e p
 Recomendado: computador com mouse, teclado ou controle e navegador com WebGL
 (Chrome, Edge ou Firefox).
 
+## Idiomas
+
+O jogo tem três idiomas: **English** (idioma inicial), **Português (Brasil)** e **Deutsch**.
+Para trocar, use o seletor **EN | PT | DE** dentro do jogo. A escolha fica salva no navegador.
+
 ## Controles
 
 | Ação | Teclado / mouse | Controle |
