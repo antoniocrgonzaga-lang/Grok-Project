@@ -145,11 +145,28 @@ export default {
     mouseSensitivity: 'Mouse sensitivity',
     invertMouseY: 'Invert mouse Y-axis',
     invertPadY: 'Invert gamepad Y-axis',
+    touchControls: 'Touch controls (mobile / tablet)',
+    touchAuto: 'Auto',
+    touchOn: 'On',
+    touchOff: 'Off',
+    touchHint: 'Auto shows virtual flight controls on touchscreens.',
     colAction: 'Action',
     colKeys: 'Keys / buttons',
     gamepadHint: 'Gamepad: left stick flies, right stick rolls. In menus, left stick also navigates. Key rebinding will arrive in a future update.',
     progress: 'Progress',
     progressHint: 'Save, load, start a new game, or delete a save in the <strong>💾 Game (Save)</strong> tab.',
+  },
+
+  touch: {
+    fire: 'FIRE',
+    missile: 'MSL',
+    mine: 'MINE',
+    boost: 'BOOST',
+    throttle: 'THR +',
+    brake: 'BRK',
+    target: 'TGT',
+    stealth: 'STL',
+    pause: 'Pause',
   },
 
   slots: {

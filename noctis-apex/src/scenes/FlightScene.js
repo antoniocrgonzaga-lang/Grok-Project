@@ -20,6 +20,7 @@ import { createBrain, updateAI, steerTowards } from '../systems/ai.js';
 import { resolveShipCollisions, resolveObstacleCollisions, resolveTerrainCollisions } from '../systems/collision.js';
 import { ChaseCamera } from '../systems/chaseCamera.js';
 import { HUD } from '../ui/HUD.js';
+import { TouchControls } from '../ui/TouchControls.js';
 import { PauseMenu } from '../ui/PauseMenu.js';
 import { t, locShip, locEnemy, locStructure } from '../i18n/index.js';
 import { TurretSystem } from '../systems/turrets.js';
@@ -87,6 +88,11 @@ export class FlightScene extends BaseScene {
     this.chaseCamera.snap(this.player);
 
     this.hud = new HUD(this.game.ui);
+    this.touchControls = new TouchControls(this.game.ui, this.game.input, {
+      onPause: () => {
+        if (!this.ended && this.game.menu.depth <= 1) this.setPaused(true);
+      },
+    });
     this.pauseMenu = new PauseMenu(this.game.ui, this.game.menu, {
       onResume: () => this.setPaused(false),
       ...pause,
@@ -400,6 +406,9 @@ export class FlightScene extends BaseScene {
       warning: this.flightWarning(),
       altitude: this.terrain && this.player.alive ? this.altitudeAboveGround() : null,
     });
+    if (this.touchControls) {
+      this.touchControls.update(this.player, { visible: !this.paused && !this.ended && this.player.alive });
+    }
   }
 
   // Altura da nave do jogador acima do chão (metros).
@@ -518,6 +527,7 @@ export class FlightScene extends BaseScene {
     this.paused = paused;
     this.pauseChangedAt = performance.now();
     if (paused) {
+      if (this.touchControls) this.touchControls.update(this.player, { visible: false });
       this.pauseMenu.show();
       // Menu navegável por teclado/controle; Esc/B volta ao jogo.
       this.game.menu.setRoot(this.pauseMenu.root, {
@@ -587,6 +597,7 @@ export class FlightScene extends BaseScene {
     if (this.beams) this.beams.dispose();
     if (this.asteroids) this.asteroids.dispose();
     if (this.effects) this.effects.dispose();
+    if (this.touchControls) this.touchControls.destroy();
     if (this.hud) this.hud.destroy();
     if (this.pauseMenu) this.pauseMenu.destroy();
     super.exit(); // libera tudo da cena 3D e limpa a UI

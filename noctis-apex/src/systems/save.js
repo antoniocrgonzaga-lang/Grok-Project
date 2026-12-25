@@ -56,6 +56,8 @@ const DEFAULT_SETTINGS = {
   masterVolume: 0.8,
   musicVolume: 0.6,
   sfxVolume: 0.9,
+  // Controles touch para celular/tablet: 'auto' | 'on' | 'off'.
+  touchControls: 'auto',
 };
 
 // ---------- Progresso ----------

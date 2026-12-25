@@ -145,11 +145,28 @@ export default {
     mouseSensitivity: 'Mausempfindlichkeit',
     invertMouseY: 'Maus-Y-Achse invertieren',
     invertPadY: 'Gamepad-Y-Achse invertieren',
+    touchControls: 'Touch-Steuerung (Mobil / Tablet)',
+    touchAuto: 'Auto',
+    touchOn: 'Ein',
+    touchOff: 'Aus',
+    touchHint: 'Im Modus Auto erscheinen die Touch-Steuerelemente automatisch auf Touchscreens.',
     colAction: 'Aktion',
     colKeys: 'Tasten / Knöpfe',
     gamepadHint: 'Gamepad: Linker Stick steuert, rechter Stick rollt. In Menüs navigiert der linke Stick ebenfalls. Freie Tastenbelegung folgt in einem späteren Update.',
     progress: 'Fortschritt',
     progressHint: 'Speichern, laden, neues Spiel starten oder Spielstand löschen im Tab <strong>💾 Spiel (Speichern)</strong>.',
+  },
+
+  touch: {
+    fire: 'FEUER',
+    missile: 'RAK',
+    mine: 'ABBAU',
+    boost: 'BOOST',
+    throttle: 'SCHUB',
+    brake: 'BREMSE',
+    target: 'ZIEL',
+    stealth: 'TARN',
+    pause: 'Pause',
   },
 
   slots: {

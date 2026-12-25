@@ -145,11 +145,28 @@ export default {
     mouseSensitivity: 'Sensibilidade do mouse',
     invertMouseY: 'Inverter eixo Y do mouse',
     invertPadY: 'Inverter eixo Y do gamepad',
+    touchControls: 'Controles touch (celular / tablet)',
+    touchAuto: 'Auto',
+    touchOn: 'Ligado',
+    touchOff: 'Desligado',
+    touchHint: 'No modo Auto, os controles na tela aparecem automaticamente em telas sensíveis ao toque.',
     colAction: 'Ação',
     colKeys: 'Teclas / botões',
     gamepadHint: 'Gamepad: analógico esquerdo pilota, analógico direito rola. Nos menus, o analógico esquerdo também navega. A tela para trocar teclas vem numa fase futura.',
     progress: 'Progresso',
     progressHint: 'Salvar, carregar, começar um jogo novo ou apagar um jogo: aba <strong>💾 Jogo (salvar)</strong>.',
+  },
+
+  touch: {
+    fire: 'FOGO',
+    missile: 'MSL',
+    mine: 'MINER',
+    boost: 'BOOST',
+    throttle: 'ACEL',
+    brake: 'FREIO',
+    target: 'ALVO',
+    stealth: 'STL',
+    pause: 'Pausar',
   },
 
   slots: {

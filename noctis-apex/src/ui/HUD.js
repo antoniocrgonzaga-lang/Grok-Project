@@ -225,13 +225,15 @@ export class HUD {
     }
 
     // --- Cursor do mouse (joystick virtual), relativo ao centro ---
-    const showMouse = input.flightMode && showCombat;
+    const touchOn = input.isTouchEnabled();
+    this.root.classList.toggle('touch-mode', touchOn);
+    const showMouse = input.flightMode && showCombat && !touchOn;
     this.el.mouse.style.display = showMouse ? '' : 'none';
     if (showMouse) {
       const radius = Math.min(width, height) * 0.22;
       placeAt(this.el.mouse, width / 2 + input.mouseStick.x * radius, height / 2 + input.mouseStick.y * radius);
     }
-    this.el.lockHint.style.display = input.flightMode && !input.pointerLocked ? '' : 'none';
+    this.el.lockHint.style.display = input.flightMode && !input.pointerLocked && !touchOn ? '' : 'none';
 
     // --- Marcadores de inimigos ---
     let used = 0;

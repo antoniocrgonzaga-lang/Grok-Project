@@ -2,7 +2,7 @@ import { DEFAULT_BINDINGS } from '../../data/bindings.js';
 import { readGamepad } from './gamepad.js';
 
 // =====================================================================
-//  InputSystem — junta teclado, mouse e gamepad em "ações".
+//  InputSystem — junta teclado, mouse, gamepad e toque em "ações".
 //
 //  O resto do jogo só usa:
 //    input.isDown('fire')       -> a ação está ativa agora?
@@ -13,14 +13,21 @@ import { readGamepad } from './gamepad.js';
 //  Na missão, o cursor fica preso à janela (Pointer Lock) e o movimento do
 //  mouse empurra um "cursor virtual" dentro de um círculo. Quanto mais
 //  longe do centro, mais rápido a nave gira. O HUD desenha esse cursor.
-//  É o esquema clássico de jogos arcade de nave: dá para fazer curvas
-//  contínuas sem precisar arrastar o mouse até o fim da mesa.
+//  Em telas sensíveis ao toque (ou com controles touch ligados), o Pointer
+//  Lock é dispensado e o joystick virtual na tela assume o controle.
 // =====================================================================
 
 const MOUSE_RADIUS_PX = 260; // movimento (px) para ir do centro à borda
 const MOUSE_DEADZONE = 0.06; // zona morta no centro do joystick virtual
 const PAD_DEADZONE = 0.15; // analógicos nunca voltam exatamente ao zero
 const UI_ACTIONS = ['uiUp', 'uiDown', 'uiLeft', 'uiRight', 'uiConfirm', 'uiBack'];
+
+export function detectTouchDevice() {
+  if (typeof window === 'undefined') return false;
+  const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  const touchPoints = typeof navigator !== 'undefined' && (navigator.maxTouchPoints || 0) > 0;
+  return Boolean(coarse || touchPoints);
+}
 
 export class InputSystem {
   constructor(canvas, settings) {
@@ -29,6 +36,11 @@ export class InputSystem {
     this.padDown = new Set(); // botões do gamepad ('Pad0'...)
     this.pressed = new Set(); // códigos que ficaram ativos neste quadro
     this.pad = null; // estado do gamepad lido neste quadro
+
+    // Estado dos controles touch (joystick virtual + botões na tela).
+    this.touchStick = { x: 0, y: 0 };
+    this.touchDown = new Set(); // nomes de ação ('fire', 'boost'...)
+    this.touchPressed = new Set(); // nomes de ação disparados neste quadro
 
     // Joystick virtual do mouse, de -1 a 1 em cada eixo.
     this.mouseStick = { x: 0, y: 0 };
@@ -48,19 +60,56 @@ export class InputSystem {
     this.bindings = settings.bindings || DEFAULT_BINDINGS;
   }
 
+  isTouchEnabled() {
+    const mode = this.settings?.touchControls || 'auto';
+    if (mode === 'on') return true;
+    if (mode === 'off') return false;
+    return detectTouchDevice();
+  }
+
+  // ---------- controles touch (chamados por TouchControls) ----------
+
+  setTouchStick(x, y) {
+    this.touchStick.x = x;
+    this.touchStick.y = y;
+    clampToCircle(this.touchStick);
+  }
+
+  setTouchAction(action, active) {
+    if (active) {
+      if (!this.touchDown.has(action)) this.touchPressed.add(action);
+      this.touchDown.add(action);
+    } else {
+      this.touchDown.delete(action);
+    }
+  }
+
+  triggerTouchAction(action) {
+    this.touchPressed.add(action);
+  }
+
+  clearTouch() {
+    this.touchStick.x = 0;
+    this.touchStick.y = 0;
+    this.touchDown.clear();
+    this.touchPressed.clear();
+  }
+
   // ---------- consultas usadas pelo jogo ----------
 
   isDown(action) {
+    if (this.touchDown.has(action)) return true;
     const codes = this.bindings.actions[action] || [];
     return codes.some((code) => this.keysDown.has(code) || this.padDown.has(code));
   }
 
   wasPressed(action) {
+    if (this.touchPressed.has(action)) return true;
     const codes = this.bindings.actions[action] || [];
     return codes.some((code) => this.pressed.has(code));
   }
 
-  // Eixos combinados: teclado (digital) + gamepad (analógico) + mouse.
+  // Eixos combinados: teclado (digital) + gamepad (analógico) + mouse + touch.
   // Somamos tudo e limitamos a [-1, 1], então qualquer dispositivo
   // funciona a qualquer momento, sem "trocar de modo".
   axis(name) {
@@ -69,14 +118,22 @@ export class InputSystem {
       value += this.digital('pitchUp', 'pitchDown');
       value += this.padAxis('pitch') * (this.settings.invertPadY ? -1 : 1);
       if (this.flightMode) {
-        // Mouse para baixo (y positivo na tela) = nariz para baixo.
-        const mouseY = applyDeadzone(this.mouseStick, MOUSE_DEADZONE).y;
-        value += -mouseY * (this.settings.invertMouseY ? -1 : 1);
+        if (!this.isTouchEnabled()) {
+          // Mouse para baixo (y positivo na tela) = nariz para baixo.
+          const mouseY = applyDeadzone(this.mouseStick, MOUSE_DEADZONE).y;
+          value += -mouseY * (this.settings.invertMouseY ? -1 : 1);
+        }
+        value += -this.touchStick.y * (this.settings.invertMouseY ? -1 : 1);
       }
     } else if (name === 'yaw') {
       value += this.digital('yawRight', 'yawLeft');
       value += this.padAxis('yaw');
-      if (this.flightMode) value += applyDeadzone(this.mouseStick, MOUSE_DEADZONE).x;
+      if (this.flightMode) {
+        if (!this.isTouchEnabled()) {
+          value += applyDeadzone(this.mouseStick, MOUSE_DEADZONE).x;
+        }
+        value += this.touchStick.x;
+      }
     } else if (name === 'roll') {
       value += this.digital('rollRight', 'rollLeft');
       value += this.padAxis('roll');
@@ -127,6 +184,7 @@ export class InputSystem {
 
   endFrame() {
     this.pressed.clear();
+    this.touchPressed.clear();
   }
 
   // ---------- modo de voo / pointer lock ----------
@@ -135,14 +193,20 @@ export class InputSystem {
     this.flightMode = enabled;
     this.mouseStick.x = 0;
     this.mouseStick.y = 0;
+    if (!enabled) {
+      this.clearTouch();
+    }
     if (enabled) {
-      this.requestPointerLock();
+      if (!this.isTouchEnabled()) {
+        this.requestPointerLock();
+      }
     } else if (document.pointerLockElement) {
       document.exitPointerLock();
     }
   }
 
   requestPointerLock() {
+    if (this.isTouchEnabled()) return;
     if (document.pointerLockElement === this.canvas) return;
     try {
       // Em navegadores novos requestPointerLock retorna uma Promise que
@@ -177,6 +241,10 @@ export class InputSystem {
       const code = `Mouse${event.button}`;
       // Fora do voo, cliques são da interface (botões HTML), não do jogo.
       if (!this.flightMode) return;
+      // Em controles touch, ignorar cliques nos botões/joystick virtuais ou eventos emulados de toque.
+      if (event.target?.closest?.('.touch-controls')) return;
+      if (event.sourceCapabilities?.firesTouchEvents) return;
+      if (this.isTouchEnabled()) return;
       if (!this.keysDown.has(code)) this.pressed.add(code);
       this.keysDown.add(code);
     });
@@ -187,6 +255,7 @@ export class InputSystem {
 
     window.addEventListener('mousemove', (event) => {
       if (!this.flightMode) return;
+      if (this.isTouchEnabled()) return;
       const sensitivity = this.settings.mouseSensitivity;
       if (this.pointerLocked) {
         // Com o cursor preso, movementX/Y dizem quanto o mouse andou.
@@ -201,9 +270,11 @@ export class InputSystem {
       clampToCircle(this.mouseStick);
     });
 
-    // Clique no canvas durante o voo recaptura o mouse.
+    // Clique no canvas durante o voo recaptura o mouse (apenas em desktop).
     this.canvas.addEventListener('click', () => {
-      if (this.flightMode && !this.pointerLocked) this.requestPointerLock();
+      if (this.flightMode && !this.pointerLocked && !this.isTouchEnabled()) {
+        this.requestPointerLock();
+      }
     });
 
     // Botão direito é "próximo alvo"; sem isto abriria o menu do navegador.
@@ -223,6 +294,7 @@ export class InputSystem {
     // seguradas; sem limpar, a nave continuaria "acelerando sozinha".
     window.addEventListener('blur', () => {
       this.keysDown.clear();
+      this.clearTouch();
     });
   }
 

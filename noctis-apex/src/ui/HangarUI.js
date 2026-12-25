@@ -573,6 +573,19 @@ export class HangarUI {
         )
         .join('')}
       <h3>${escapeHtml(t('settings.controls'))}</h3>
+      <div class="setting setting-touch">
+        <div class="setting-touch-label">${escapeHtml(t('settings.touchControls'))}</div>
+        <div class="touch-mode-switcher" role="group" aria-label="${escapeHtml(t('settings.touchControls'))}">
+          ${['auto', 'on', 'off']
+            .map((mode) => {
+              const labelKey = mode === 'auto' ? 'settings.touchAuto' : mode === 'on' ? 'settings.touchOn' : 'settings.touchOff';
+              const active = (s.touchControls || 'auto') === mode ? ' active' : '';
+              return `<button type="button" class="lang-btn touch-mode-btn${active}" data-touch-mode="${mode}">${escapeHtml(t(labelKey))}</button>`;
+            })
+            .join('')}
+        </div>
+        <small>${escapeHtml(t('settings.touchHint'))}</small>
+      </div>
       <label class="setting" data-nav data-nav-id="setting:mouseSensitivity">
         ${escapeHtml(t('settings.mouseSensitivity'))}: <strong data-value="mouseSensitivity">${s.mouseSensitivity.toFixed(1)}</strong>
         <small>${escapeHtml(t('common.sliderHint'))}</small>
@@ -596,6 +609,17 @@ export class HangarUI {
     `;
 
     bindLangSwitcher(this.content);
+
+    this.content.querySelectorAll('[data-touch-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.touchMode;
+        this.settings.touchControls = mode;
+        this.content.querySelectorAll('[data-touch-mode]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.touchMode === mode);
+        });
+        this.callbacks.onSettingsChange();
+      });
+    });
 
     this.content.querySelectorAll('[data-setting]').forEach((input) => {
       input.addEventListener('input', () => {

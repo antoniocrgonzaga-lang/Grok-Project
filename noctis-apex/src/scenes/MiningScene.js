@@ -48,6 +48,8 @@ export class MiningScene extends FlightScene {
       },
     });
 
+    if (this.touchControls) this.touchControls.setMode('mining');
+
     // Na mineração, o canhão lateral leva o laser de mineração: o
     // teleguiado fica desligado (sem trava nem cargas no HUD).
     this.player.missile = null;
